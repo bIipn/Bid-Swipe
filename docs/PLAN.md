@@ -243,7 +243,8 @@ does not move down (`getBoundingClientRect().top` and screenshots, before and af
 - **X9** Real counts while choosing, signed in: "+12 open bids" under a trade chip or radius in onboarding. R5.
   Medium. A count before sign-up ("Within 90 mi of 89410 today: …") is a new public endpoint and waits for O6.
 - **X10** After a post, the poster sees "7 people nearby do this work and will see it in their feed", counted by the
-  scorer's own rule (`seesLocalJobs`), never who. R5. Small.
+  scorer's own rule (`seesLocalJobs`), never who. R5. Small. *Done 2026-12-13:* POST /api/jobs and repost answer `reach`
+  (scoreNewBid's count); the toast says "It’s in the feed of 7 people nearby who take local jobs", 0 said as 0.
 - **X11** Ask L&M when their day starts; if before 7, move the crons an hour earlier for summer. Small.
 - **X12** PersonCard paperwork (crew, miles, licence as typed, insured), "entered by the member, not checked". R2.
 - **X13** Research the public-bid aggregators named in §1: public pricing and review pages only, §3's rules. Small.

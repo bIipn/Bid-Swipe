@@ -177,6 +177,16 @@ describe('posting', () => {
     expect(asPoster.json.job.poster).toMatchObject({ id: poster.id, name: 'TEST Poster (simulated)', stats: { posted: expect.any(Number) } });
   });
 
+  it('the answer says how many feeds the job reached: every stored score, never the poster, a count only', async () => {
+    const res = await call(poster, 'POST', '/api/jobs', { ...JOB, title: 'Count who sees this TEST job (simulated)' });
+    expect(res.status).toBe(201);
+    expect(Object.keys(res.json).sort()).toEqual(['job', 'reach']);
+    const rows = await db.query<{ profile_id: string }>('select profile_id from matches where bid_id = $1', [`local:${res.json.job.id}`]);
+    expect(res.json.reach).toBe(rows.length);
+    expect(res.json.reach).toBeGreaterThan(0);
+    expect(rows.map((r) => r.profile_id)).not.toContain(profileOf(poster));
+  });
+
   it('is rate-limited per account: the 11th post in an hour gets 429', async () => {
     for (let i = 0; i < 10; i++) expect((await call(spammer, 'POST', '/api/jobs', { ...JOB, title: `TEST job number ${i} (simulated)` })).status).toBe(201);
     expect(await call(spammer, 'POST', '/api/jobs', JOB)).toMatchObject({ status: 429, json: { error: 'too_many_attempts' } });
@@ -411,6 +421,8 @@ describe('when the winner never makes contact', () => {
     const res = await call(poster, 'POST', `/api/jobs/${id}/repost`, { closesInDays: 7 });
     expect(res.status).toBe(201);
     expect(res.json.job).toMatchObject({ status: 'open', repostedFrom: id, title: 'Hang a porch light (TEST)' });
+    const seen = await db.query('select 1 from matches where bid_id = $1', [`local:${res.json.job.id}`]);
+    expect(res.json.reach).toBe(seen.length);
     expect(res.json.job.id).not.toBe(id);
     expect(await call(sparky, 'POST', `/api/jobs/${id}/repost`, { closesInDays: 7 })).toMatchObject({ status: 403, json: { error: 'not_allowed' } });
     expect((await call(poster, 'POST', `/api/jobs/${res.json.job.id}/repost`, { closesInDays: 7 })).json.error).toBe('closed');

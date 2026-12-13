@@ -294,6 +294,7 @@ const w = (await import(wordsPath)) as {
   freeLine: (o?: { hire?: boolean; paymentsOn?: boolean }) => string;
   NOT_COLLECTED: string;
   FEES_OFF: string;
+  reachWords: (reach: unknown, o?: { again?: boolean }) => string;
 };
 
 describe('the Jobs tab says what it costs (web/js/job-words.js freeLine, docs/PLAN.md R2, N8)', () => {
@@ -336,5 +337,19 @@ describe('the Jobs tab says what it costs (web/js/job-words.js freeLine, docs/PL
     expect(intro).toBeGreaterThan(0);
     expect(free).toBeGreaterThan(intro);
     expect(view.indexOf('    body,', free)).toBeGreaterThan(free);
+  });
+});
+
+describe('the toast after posting says how many feeds the job reached (job-words.js reachWords, docs/PLAN.md X10)', () => {
+  it('a real count, singular and plural, never who', () => {
+    expect(w.reachWords(7)).toBe('Posted. It’s in the feed of 7 people nearby who take local jobs.');
+    expect(w.reachWords(1)).toBe('Posted. It’s in the feed of 1 person nearby who takes local jobs.');
+    expect(w.reachWords(3, { again: true })).toBe('Posted again. It’s in the feed of 3 people nearby who take local jobs.');
+  });
+
+  it('0 is said as 0, and an answer with no count claims nothing', () => {
+    expect(w.reachWords(0)).toBe('Posted. Nobody nearby takes local jobs on BidSwipe yet, so bids may be slow to come.');
+    for (const bad of [undefined, null, -1, 2.5, '4']) expect(w.reachWords(bad)).toBe('Posted.');
+    expect(w.reachWords(undefined, { again: true })).toBe('Posted again.');
   });
 });

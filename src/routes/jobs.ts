@@ -103,7 +103,7 @@ export async function register(app: FastifyInstance, ctx: RouteContext): Promise
   app.post('/api/jobs', async (req, reply) => {
     const me = await begin(req, reply);
     if (!me || !allowed('post', me.account, reply)) return reply;
-    return answer(reply, await jobs.postJob(deps, me.account.id, req.body, me.now), (job) => ({ job }), 201);
+    return answer(reply, await jobs.postJob(deps, me.account.id, req.body, me.now), (posted) => posted, 201);
   });
 
   app.get('/api/jobs/mine', async (req, reply) => {
@@ -158,7 +158,7 @@ export async function register(app: FastifyInstance, ctx: RouteContext): Promise
   app.post('/api/jobs/:id/repost', async (req: IdReq, reply) => {
     const me = await begin(req, reply);
     if (!me || !allowed('post', me.account, reply)) return reply;
-    return answer(reply, await jobs.repostJob(deps, me.account.id, req.params.id, req.body, me.now), (job) => ({ job }), 201);
+    return answer(reply, await jobs.repostJob(deps, me.account.id, req.params.id, req.body, me.now), (posted) => posted, 201);
   });
 
   app.post('/api/jobs/:id/messages', async (req: IdReq, reply) => {

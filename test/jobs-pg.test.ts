@@ -34,7 +34,7 @@ describe.skipIf(!url)('job marketplace on Postgres (TEST_DATABASE_URL)', () => {
       zip: '89423', budgetMaxCents: 100_000, closesInDays,
     }, T0);
     if (!r.ok) throw new Error(JSON.stringify(r.refusal));
-    return r.value.id;
+    return r.value.job.id;
   };
 
   it('twenty bids at once from one account leave one bid', async () => {
