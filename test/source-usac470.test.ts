@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { finalizeBid } from '../src/scan.js';
 import { ERATE_470_FLAG } from '../src/sources/flags.js';
-import { entityName, parseUsac470, STATE_ZONE, usac470Source, usacQuery, type UsacRow } from '../src/sources/usac470.js';
+import { entityName, parseUsac470, STATE_ZONE, usac470Source, usacQuery, zoneFor, type UsacRow } from '../src/sources/usac470.js';
 import { fx } from './helpers.js';
 import { socrataCtx } from './socrata-fake.js';
 
@@ -89,6 +89,34 @@ describe('parseUsac470 (real Form 470 rows)', () => {
     const noZone = form.map((x) => ({ ...x, category_two_description: (x.category_two_description ?? '').replace(' PST', '') }));
     expect(parseUsac470(noZone, NOW).bids[0]!.dueAt).toBe('2026-12-02T21:00:00.000Z');
     expect(STATE_ZONE.TX).toBe('America/Chicago');
+  });
+
+  it('an El Paso form is read on Mountain time, the rest of Texas on Central', () => {
+    // the same real form relabelled El Paso, TX 79936 and then Houston, TX 77002, its text's "PST" removed (edited here)
+    const form = ROWS.filter((x) => x.application_number === '270000261')
+      .map((x) => ({ ...x, billed_entity_state: 'TX', category_two_description: (x.category_two_description ?? '').replace(' PST', '') }));
+    const elPaso = form.map((x) => ({ ...x, billed_entity_city: 'EL PASO', billed_entity_zip: '79936' }));
+    const houston = form.map((x) => ({ ...x, billed_entity_city: 'HOUSTON', billed_entity_zip: '77002' }));
+    expect(parseUsac470(elPaso, NOW).bids[0]!.dueAt).toBe('2026-12-02T23:00:00.000Z'); // 4:00 PM MST
+    expect(parseUsac470(houston, NOW).bids[0]!.dueAt).toBe('2026-12-02T22:00:00.000Z'); // 4:00 PM CST
+  });
+});
+
+describe('zoneFor', () => {
+  it('El Paso and Hudspeth County ZIPs keep Mountain time; nearby Central-time towns do not', () => {
+    for (const zip of ['79901', '79936', '88510', '79821', '79838', '79851', '79853', '79936-1234']) {
+      expect(zoneFor('TX', zip), zip).toBe('America/Denver');
+    }
+    for (const zip of ['79855', '79854', '79843', '79830', '77002', '78701', '', null]) {
+      expect(zoneFor('TX', zip), String(zip)).toBe('America/Chicago');
+    }
+  });
+
+  it("other states keep their state's zone, whatever the ZIP", () => {
+    expect(zoneFor('NV', '89101')).toBe('America/Los_Angeles');
+    expect(zoneFor('NM', '79901')).toBe('America/Denver');
+    expect(zoneFor('CA', '79901')).toBe('America/Los_Angeles');
+    expect(zoneFor(null, '79901')).toBe('America/New_York');
   });
 });
 
