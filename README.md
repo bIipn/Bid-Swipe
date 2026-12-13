@@ -28,6 +28,28 @@ sources ──► normalize + locate ──► score per contractor ──► Po
                                                                      └──► daily email digest
 ```
 
+## Run it locally
+
+You need Node.js 22. The app code lives on the development branch (see Status below).
+
+```bash
+git clone -b claude/affectionate-hypatia-57wdiv https://github.com/bIipn/Bid-Swipe.git
+cd Bid-Swipe
+npm install
+npm run scan -- --fixtures   # load real bids saved from the boards, no internet needed
+npm run dev                  # open http://localhost:8787
+```
+
+The local database is embedded and allows one process at a time, so run the scan before `npm run dev`
+(or stop the dev server first).
+
+Checks:
+
+```bash
+npm run typecheck
+npm test
+```
+
 ## Status
 
 Active development happens on the `claude/affectionate-hypatia-57wdiv` branch, which holds the full app,
