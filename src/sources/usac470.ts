@@ -37,7 +37,8 @@ import { findDueInText, zonedToUtc } from '../util/time.js';
  * is NOT a quote deadline: form 270000261 (Washington Unified) may sign from 2026-11-27 and its own text says "Bid
  * response due electronically by 4:00 PM PST on December 2, 2026". So dueAt comes only from a due date the form's
  * own text names (findDueInText on category_two_description, in the applicant's state zone: STATE_ZONE below, the
- * zone most of the state keeps; nationwide, so there is no Source.timeZone). A form whose text names none has
+ * zone most of the state keeps, or Mountain for El Paso and Hudspeth County ZIPs in Texas: zoneFor below; nationwide,
+ * so there is no Source.timeZone). A form whose text names none has
  * dueAt null and the card says the RFP sets the deadline. Open: a text due date not passed, or (no text date) the
  * allowable contract date not passed, as the query asks (once it passes, the form is no longer read).
  * PLACE: the billed entity's city, state and ZIP (the district office: its schools are nearby, not at that address).
@@ -65,6 +66,32 @@ export const STATE_ZONE: Readonly<Record<string, string>> = {
   WY: 'America/Denver', PR: 'America/Puerto_Rico', VI: 'America/St_Thomas', GU: 'Pacific/Guam', AS: 'Pacific/Pago_Pago',
   MP: 'Pacific/Saipan',
 };
+
+/**
+ * Texas ZIPs that keep Mountain time (America/Denver): El Paso and Hudspeth counties. The rest of Texas, nearby
+ * Culberson, Jeff Davis, Presidio and Brewster counties included (Van Horn 79855, Valentine 79854, Marfa 79843,
+ * Alpine 79830), keeps Central. 799xx is the city of El Paso and 885xx its unique and PO box ZIPs; the 798xx towns are
+ * listed one by one because that prefix also covers Central-time towns.
+ */
+const TX_MOUNTAIN_ZIPS: ReadonlySet<string> = new Set([
+  '79821', // Anthony
+  '79835', // Canutillo
+  '79836', // Clint
+  '79837', // Dell City (Hudspeth)
+  '79838', // Fabens
+  '79839', // Fort Hancock (Hudspeth)
+  '79847', // Salt Flat (Hudspeth)
+  '79849', // San Elizario
+  '79851', // Sierra Blanca (Hudspeth)
+  '79853', // Tornillo
+]);
+
+/** The zone an applicant's clock keeps: its state's zone (STATE_ZONE), except where a ZIP says the state is split. */
+export function zoneFor(state: string | null, zip: string | null | undefined): string {
+  const z5 = /^\d{5}/.exec(clean(zip))?.[0] ?? '';
+  if (state === 'TX' && (z5.startsWith('799') || z5.startsWith('885') || TX_MOUNTAIN_ZIPS.has(z5))) return 'America/Denver';
+  return (state && STATE_ZONE[state]) || 'America/New_York';
+}
 
 export interface UsacRow {
   application_number?: string;
@@ -174,7 +201,7 @@ export function parseUsac470(rows: readonly UsacRow[], now: Date): ParsedUsac {
     const form = current.length ? current : all;
     const head = form[0]!;
     const state = clean(head.billed_entity_state).toUpperCase() || null;
-    const zone = (state && STATE_ZONE[state]) || 'America/New_York';
+    const zone = zoneFor(state, head.billed_entity_zip);
     const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(clean(head.allowable_contract_date));
     const allowable = dayStart(head.allowable_contract_date, zone);
     if (!allowable) { out.notOpen++; continue; }

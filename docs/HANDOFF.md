@@ -539,8 +539,9 @@ is the owner's call. Also not built: Virginia eVA (AWS WAF challenge), PlanetBid
 (terms), El Dorado County's site (refuses the host).
 
 Known gaps: E-Rate forms whose text names no quote deadline are stored with no due date and stay "open" in the
-database after the board stops listing them (no cleanup of rows a source no longer returns); Texas El Paso's
-Mountain time is not handled.
+database after the board stops listing them (no cleanup of rows a source no longer returns). Texas El Paso's
+Mountain time: handled for E-Rate forms since 2026-12-13 (usac470 `zoneFor`, El Paso and Hudspeth County ZIPs); the
+Texas ESBD parser (txesbd, off) still reads every time as Central (its header comment says why).
 
 **QuestCDN and robots.txt (2026-11-14, later the same day).** Once the host was reachable from here,
 www.questcdn.com/robots.txt (where qcpi.questcdn.com redirects its own) turned out to say `Disallow: /` for every
