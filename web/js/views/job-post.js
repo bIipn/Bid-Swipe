@@ -9,7 +9,7 @@
 import { api } from '../api.js';
 import { h, icon, ICONS, showToast } from '../dom.js';
 import { clearErrors, field, formError, moneyInput, showErrors, textInput } from '../form.js';
-import { dollars, licenceLine, parseCents, whenShort } from '../job-words.js';
+import { dollars, licenceLine, parseCents, reachWords, whenShort } from '../job-words.js';
 import { jobs, loadMine, loadRules, openJob } from '../jobs-data.js';
 import { chip, homeSection, homeStateOf, loadTrades } from '../profile-form.js';
 import { onSignedOut } from '../session.js';
@@ -189,12 +189,12 @@ async function submit(form, button) {
   button.disabled = true;
   button.textContent = 'Posting…';
   try {
-    const { job } = await api.postJob(body);
+    const { job, reach } = await api.postJob(body);
     ui.busy = false;
     ui.el = null;
     loadMine();
     openJob(job.id, 'jobs');
-    showToast('Posted. People nearby who fit get an alert.');
+    showToast(reachWords(reach));
   } catch (err) {
     ui.busy = false;
     button.disabled = false;

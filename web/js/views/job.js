@@ -16,7 +16,7 @@ import { PT } from '../format.js';
 import { h, icon, ICONS, showToast } from '../dom.js';
 import { clearErrors, formError, moneyInput, showErrors } from '../form.js';
 import {
-  answerWindowText, dayOnly, dollars, endedWords, FEES_OFF, feeCents, feeLines, feeWords, iWon, licenceLine, parseCents, ppmOf, PROFILE_HIDDEN, stage, statsWords,
+  answerWindowText, dayOnly, dollars, endedWords, FEES_OFF, feeCents, feeLines, feeWords, iWon, licenceLine, parseCents, ppmOf, PROFILE_HIDDEN, reachWords, stage, statsWords,
   timeLeft, whenLong,
 } from '../job-words.js';
 import { jobs, loadMine, openJob } from '../jobs-data.js';
@@ -480,11 +480,11 @@ function actions(job) {
             if (ui.busy) return;
             ui.busy = true;
             try {
-              const { job: next } = await api.jobAction(job.id, 'repost', { closesInDays: ui.repostDays });
+              const { job: next, reach } = await api.jobAction(job.id, 'repost', { closesInDays: ui.repostDays });
               ui.busy = false;
               loadMine();
               openJob(next.id, jobs.open.back);
-              showToast('Posted again');
+              showToast(reachWords(reach, { again: true }));
             } catch (err) {
               ui.busy = false;
               ui.actionError = err.message || 'That didn’t post. Try again.';

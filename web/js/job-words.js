@@ -82,6 +82,20 @@ export function freeLine({ hire = false, paymentsOn = false } = {}) {
   return `Free to post and bid. Only a winner can owe a fee, shown before you bid.${paymentsOn ? '' : ` ${NOT_COLLECTED}`}`;
 }
 
+// ------------------------------------------------------------------ reach --
+
+/**
+ * The toast after posting: how many people nearby who take local jobs now have it in their feed (POST /api/jobs
+ * `reach`, a count only, never who). 0 is said as 0. An answer with no count says only that it posted.
+ */
+export function reachWords(reach, { again = false } = {}) {
+  const done = again ? 'Posted again.' : 'Posted.';
+  if (!Number.isInteger(reach) || reach < 0) return done;
+  if (reach === 0) return `${done} Nobody nearby takes local jobs on BidSwipe yet, so bids may be slow to come.`;
+  const who = reach === 1 ? 'person nearby who takes' : 'people nearby who take';
+  return `${done} It’s in the feed of ${reach} ${who} local jobs.`;
+}
+
 // ---------------------------------------------------------------- licence --
 
 // Sourced lines from the research notes (docs/MARKETPLACE.md §2; NRS 624.031; Cal. Bus. & Prof. Code 7048).

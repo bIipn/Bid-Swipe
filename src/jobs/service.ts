@@ -231,21 +231,31 @@ export function mirrorBid(job: JobRecord, appUrl: string): Bid {
 }
 
 /**
- * Put a new open job in the feed and score it for everyone it could fit, except its poster. False, and nothing scored,
- * when the job is no longer there: its poster's account was deleted in the same instant (review del-2).
+ * Put a new open job in the feed and score it for everyone it could fit, except its poster. Returns how many profiles
+ * got it in their feed (scoreNewBid's count: candidates that take local jobs, seesLocalJobs). Null, and nothing
+ * scored, when the job is no longer there: its poster's account was deleted in the same instant (review del-2).
  */
-async function publish(deps: JobsDeps, job: JobRecord, now: number): Promise<boolean> {
+async function publish(deps: JobsDeps, job: JobRecord, now: number): Promise<number | null> {
   const bid = mirrorBid(job, deps.appUrl);
-  if (!(await upsertMirrorBid(deps.db, bid, job.id, new Date(now)))) return false;
+  if (!(await upsertMirrorBid(deps.db, bid, job.id, new Date(now)))) return null;
   const except = await repo.profileIdOf(deps.db, job.posterId);
   const n = await scoreNewBid(deps.db, bid, new Date(now), deps.bus, { exceptProfileId: except });
   deps.log?.(`jobs: ${job.id} posted, scored for ${n} profile(s)`);
-  return true;
+  return n;
+}
+
+/**
+ * A job just posted (or posted again) and its reach: how many people nearby who take local jobs now have it in their
+ * feed. A count only, never who (docs/PLAN.md X10); 0 is said as 0.
+ */
+export interface PostedJob {
+  job: JobView;
+  reach: number;
 }
 
 // ------------------------------------------------------------------ post --
 
-export async function postJob(deps: JobsDeps, accountId: string, body: unknown, now: number, repostedFrom: string | null = null): Promise<Result<JobView>> {
+export async function postJob(deps: JobsDeps, accountId: string, body: unknown, now: number, repostedFrom: string | null = null): Promise<Result<PostedJob>> {
   const input = validatePost(body, deps.rules);
   if (!input.ok) return input;
   const v = input.value;
@@ -258,14 +268,15 @@ export async function postJob(deps: JobsDeps, accountId: string, body: unknown, 
   // Only a repost can collide (one live repost per job): two taps at once, the second one lands here.
   if (!job) return closed(ALREADY_REPOSTED);
   // The job went with its poster's account, deleted in the same instant: nothing is published, and it is not there.
-  if (!(await publish(deps, job, now))) return notFound();
-  return ok(await loadView(deps, job, accountId, now));
+  const reach = await publish(deps, job, now);
+  if (reach === null) return notFound();
+  return ok({ job: await loadView(deps, job, accountId, now), reach });
 }
 
 const ALREADY_REPOSTED = 'This job was already posted again. Open the newer post instead.';
 
 /** Post an unfilled or cancelled job again: a new job with the same details and a new closing time. */
-export async function repostJob(deps: JobsDeps, accountId: string, jobId: string, body: unknown, now: number): Promise<Result<JobView>> {
+export async function repostJob(deps: JobsDeps, accountId: string, jobId: string, body: unknown, now: number): Promise<Result<PostedJob>> {
   const job = await repo.getJob(deps.db, jobId);
   if (!job) return notFound();
   if (job.posterId !== accountId) return notAllowed('Only the person who posted this job can post it again.');
